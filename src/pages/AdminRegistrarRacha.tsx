@@ -14,7 +14,28 @@ import {
   useState,
 } from 'react'
 import Header from '../components/Header'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
+
+const TIPOS_RACHA = [
+  { valor: 'domingo', rotulo: 'Domingo' },
+  { valor: 'segunda', rotulo: 'Segunda' },
+  { valor: 'terca', rotulo: 'Terça' },
+  { valor: 'quarta', rotulo: 'Quarta' },
+  { valor: 'quinta', rotulo: 'Quinta' },
+  { valor: 'sexta', rotulo: 'Sexta' },
+  { valor: 'sabado', rotulo: 'Sábado' },
+  { valor: 'extra', rotulo: 'Extra' },
+] as const
+
+type TipoRacha = (typeof TIPOS_RACHA)[number]['valor']
+
+function rotuloTipo(tipo: string) {
+  return (
+    TIPOS_RACHA.find((item) => item.valor === tipo)
+      ?.rotulo ?? tipo
+  )
+}
 
 type Jogador = {
   id: number
@@ -35,7 +56,7 @@ type EstatisticaForm = {
 type RachaRecente = {
   id: number
   data: string
-  tipo: 'quarta' | 'sexta' | 'extra'
+  tipo: TipoRacha
   participantes: number
   gols: number
   assistencias: number
@@ -59,20 +80,13 @@ function hojeISO() {
 
 function tipoPelaData(
   data: string,
-) {
+): TipoRacha {
   const dia = new Date(
     `${data}T12:00:00`,
   ).getDay()
 
-  if (dia === 3) {
-    return 'quarta'
-  }
-
-  if (dia === 5) {
-    return 'sexta'
-  }
-
-  return 'extra'
+  // getDay(): 0 = domingo ... 6 = sábado
+  return TIPOS_RACHA[dia]?.valor ?? 'extra'
 }
 
 function formatarData(data: string) {
@@ -89,6 +103,8 @@ function formatarData(data: string) {
 }
 
 function AdminRegistrarRacha() {
+  const rachaId = useRachaId()
+
   const [jogadores, setJogadores] =
     useState<Jogador[]>([])
 
@@ -104,9 +120,7 @@ function AdminRegistrarRacha() {
     useState(hojeISO())
 
   const [tipo, setTipo] =
-    useState<
-      'quarta' | 'sexta' | 'extra'
-    >(() =>
+    useState<TipoRacha>(() =>
       tipoPelaData(
         hojeISO(),
       ),
@@ -141,11 +155,13 @@ function AdminRegistrarRacha() {
       ] = await Promise.all([
         supabase.rpc(
           'listar_jogadores_publicos',
+          { p_racha_id: rachaId },
         ),
 
         supabase.rpc(
           'listar_rachas_admin',
           {
+            p_racha_id: rachaId,
             p_limite: 10,
           },
         ),
@@ -197,7 +213,7 @@ function AdminRegistrarRacha() {
 
       setCarregando(false)
     },
-    [],
+    [rachaId],
   )
 
   useEffect(() => {
@@ -355,6 +371,7 @@ function AdminRegistrarRacha() {
       await supabase.rpc(
         'registrar_racha',
         {
+          p_racha_id: rachaId,
           p_data: dataRacha,
           p_tipo: tipo,
           p_estatisticas:
@@ -525,25 +542,19 @@ function AdminRegistrarRacha() {
                 onChange={(event) =>
                   setTipo(
                     event.target
-                      .value as
-                      | 'quarta'
-                      | 'sexta'
-                      | 'extra',
+                      .value as TipoRacha,
                   )
                 }
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               >
-                <option value="quarta">
-                  Quarta
-                </option>
-
-                <option value="sexta">
-                  Sexta
-                </option>
-
-                <option value="extra">
-                  Extra
-                </option>
+                {TIPOS_RACHA.map((item) => (
+                  <option
+                    key={item.valor}
+                    value={item.valor}
+                  >
+                    {item.rotulo}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -805,9 +816,9 @@ function AdminRegistrarRacha() {
                         </strong>
 
                         <span className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          {
-                            racha.tipo
-                          }
+                          {rotuloTipo(
+                            racha.tipo,
+                          )}
                         </span>
                       </div>
 

@@ -226,7 +226,7 @@ function RedefinirSenha() {
             <button
               type="button"
               onClick={() =>
-                navigate('/', {
+                navigate('/entrar', {
                   replace: true,
                 })
               }

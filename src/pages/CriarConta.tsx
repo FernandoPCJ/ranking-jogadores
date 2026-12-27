@@ -15,6 +15,7 @@ import {
   useNavigate,
 } from 'react-router'
 import { useAuth } from '../contexts/AuthContext'
+import { useRacha } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 
 function traduzirErroCadastro(mensagem: string) {
@@ -48,6 +49,7 @@ function traduzirErroCadastro(mensagem: string) {
 function CriarConta() {
   const navigate = useNavigate()
   const { sessao, carregando } = useAuth()
+  const { racha } = useRacha()
 
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
@@ -80,6 +82,11 @@ function CriarConta() {
 
     setErro('')
     setMensagem('')
+
+    if (!racha) {
+      setErro('Escolha um racha antes de criar a conta.')
+      return
+    }
 
     if (nomeNormalizado.length < 2) {
       setErro(
@@ -114,6 +121,8 @@ function CriarConta() {
         options: {
           data: {
             nome: nomeNormalizado,
+            // O perfil nasce neste racha.
+            racha_id: racha.id,
           },
           emailRedirectTo: `${window.location.origin}/`,
         },
@@ -163,11 +172,15 @@ function CriarConta() {
     return <Navigate to="/inicio" replace />
   }
 
+  if (!racha) {
+    return <Navigate to="/" replace />
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-5 py-10 text-white">
       <section className="w-full max-w-lg rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:p-8">
         <Link
-          to="/"
+          to="/entrar"
           className="mb-7 inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-white"
         >
           <ArrowLeft size={18} />
@@ -183,8 +196,13 @@ function CriarConta() {
         </h1>
 
         <p className="mt-2 text-sm leading-6 text-slate-400">
-          Crie sua conta para acompanhar o Dashboard e os
-          rankings de jogadores.
+          Crie sua conta no{' '}
+          <strong className="text-slate-200">
+            {racha.nome}
+          </strong>{' '}
+          para acompanhar o Dashboard e os rankings de
+          jogadores. Já tem conta em outro racha? Use a
+          mesma e entre pelo login.
         </p>
 
         <form
@@ -370,7 +388,7 @@ function CriarConta() {
         <p className="mt-6 text-center text-sm text-slate-400">
           Já possui uma conta?{' '}
           <Link
-            to="/"
+            to="/entrar"
             className="font-semibold text-emerald-400 transition hover:text-emerald-300"
           >
             Entrar

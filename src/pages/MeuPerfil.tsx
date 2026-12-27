@@ -25,6 +25,7 @@ import {
 import ConquistasJogador from '../components/ConquistasJogador'
 import Header from '../components/Header'
 import { useAuth } from '../contexts/AuthContext'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 
 type DadosPerfil = {
@@ -108,6 +109,8 @@ function classePosicaoRanking(posicao: number | null) {
 }
 
 function MeuPerfil() {
+  const rachaId = useRachaId()
+
   const { sessao } = useAuth()
 
   const inputFotoRef =
@@ -179,6 +182,7 @@ function MeuPerfil() {
         `,
       )
       .eq('id', usuarioId)
+      .eq('racha_id', rachaId)
       .single()
 
     if (erroPerfil || !dadosPerfil) {
@@ -290,7 +294,8 @@ function MeuPerfil() {
               ativo
             `,
           )
-          .eq('ativo', true),
+          .eq('ativo', true)
+          .eq('racha_id', rachaId),
 
         supabase.rpc(
           'obter_perfil_publico',
@@ -365,7 +370,7 @@ function MeuPerfil() {
     }
 
     setCarregando(false)
-  }, [sessao?.user.id])
+  }, [sessao?.user.id, rachaId])
 
   useEffect(() => {
     carregarPerfil()
@@ -424,6 +429,7 @@ function MeuPerfil() {
             : null,
       })
       .eq('id', usuarioId)
+      .eq('racha_id', rachaId)
 
     if (error) {
       console.error(

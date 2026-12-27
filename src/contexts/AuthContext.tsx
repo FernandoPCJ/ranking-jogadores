@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -8,6 +9,7 @@ import {
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { useRacha } from './RachaContext'
 
 export type TipoPerfil = 'admin' | 'jogador'
 
@@ -15,13 +17,17 @@ export type Perfil = {
   id: string
   nome: string
   tipo: TipoPerfil
+  racha_id: number
+  jogador_id: number | null
 }
 
 type AuthContextValue = {
   sessao: Session | null
   usuario: User | null
+  /** Perfil do usuário no racha escolhido (null se ainda não participa). */
   perfil: Perfil | null
   carregando: boolean
+  recarregarPerfil: () => void
 }
 
 type AuthProviderProps = {
@@ -39,8 +45,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [carregandoSessao, setCarregandoSessao] =
     useState(true)
 
+  const { racha } = useRacha()
+  const rachaId = racha?.id ?? null
+
+  /*
+   * Chave "usuário:racha" do perfil já carregado. Trocar de racha
+   * ou de usuário dispara uma nova consulta.
+   */
   const [perfilCarregadoPara, setPerfilCarregadoPara] =
     useState<string | null>(null)
+
+  const [versaoPerfil, setVersaoPerfil] = useState(0)
+
+  const recarregarPerfil = useCallback(() => {
+    setVersaoPerfil((atual) => atual + 1)
+  }, [])
 
   useEffect(() => {
     let componenteAtivo = true
@@ -83,52 +102,61 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [])
 
+  const usuarioAtualId = sessao?.user.id ?? null
+
+  const chavePerfil =
+    usuarioAtualId && rachaId !== null
+      ? `${usuarioAtualId}:${rachaId}:${versaoPerfil}`
+      : null
+
   useEffect(() => {
-  const usuarioId = sessao?.user.id
-
-  if (!usuarioId) {
-    setPerfil(null)
-    setPerfilCarregadoPara(null)
-    return
-  }
-
-  // Depois da validação, garantimos ao TypeScript que é uma string.
-  const usuarioIdValidado: string = usuarioId
-
-  let consultaCancelada = false
-
-  async function carregarPerfil() {
-    const { data, error } = await supabase
-      .from('perfis')
-      .select('id, nome, tipo')
-      .eq('id', usuarioIdValidado)
-      .single()
-
-    if (consultaCancelada) {
-      return
-    }
-
-    if (error) {
-      console.error('Erro ao carregar perfil:', error)
+    if (
+      !usuarioAtualId ||
+      rachaId === null ||
+      !chavePerfil
+    ) {
       setPerfil(null)
-      setPerfilCarregadoPara(usuarioIdValidado)
+      setPerfilCarregadoPara(null)
       return
     }
 
-    setPerfil(data as Perfil)
-    setPerfilCarregadoPara(usuarioIdValidado)
-  }
+    // Depois da validação, garantimos ao TypeScript os tipos.
+    const usuarioIdValidado: string = usuarioAtualId
+    const rachaIdValidado: number = rachaId
+    const chaveValidada: string = chavePerfil
 
-  carregarPerfil()
+    let consultaCancelada = false
 
-  return () => {
-    consultaCancelada = true
-  }
-}, [sessao?.user.id])
+    async function carregarPerfil() {
+      const { data, error } = await supabase
+        .from('perfis')
+        .select('id, nome, tipo, racha_id, jogador_id')
+        .eq('id', usuarioIdValidado)
+        .eq('racha_id', rachaIdValidado)
+        .maybeSingle()
+
+      if (consultaCancelada) {
+        return
+      }
+
+      if (error) {
+        console.error('Erro ao carregar perfil:', error)
+      }
+
+      setPerfil((data as Perfil | null) ?? null)
+      setPerfilCarregadoPara(chaveValidada)
+    }
+
+    carregarPerfil()
+
+    return () => {
+      consultaCancelada = true
+    }
+  }, [usuarioAtualId, rachaId, chavePerfil])
 
   const carregandoPerfil =
-    Boolean(sessao?.user.id) &&
-    perfilCarregadoPara !== sessao?.user.id
+    chavePerfil !== null &&
+    perfilCarregadoPara !== chavePerfil
 
   const valor = useMemo<AuthContextValue>(
     () => ({
@@ -136,12 +164,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       usuario: sessao?.user ?? null,
       perfil,
       carregando: carregandoSessao || carregandoPerfil,
+      recarregarPerfil,
     }),
     [
       sessao,
       perfil,
       carregandoSessao,
       carregandoPerfil,
+      recarregarPerfil,
     ],
   )
 

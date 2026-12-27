@@ -1,0 +1,40 @@
+name: Manter Supabase ativo
+
+# O plano gratuito do Supabase pausa o projeto depois de alguns
+# dias sem uso. Este agendamento faz uma chamada leve ao banco
+# a cada 2 dias para isso não acontecer.
+
+on:
+  schedule:
+    # 12:00 UTC (09:00 em Fortaleza), a cada 2 dias
+    - cron: '0 12 */2 * *'
+  workflow_dispatch: # permite rodar manualmente pela aba Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar o banco
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "Cadastre os secrets SUPABASE_URL e SUPABASE_KEY no repositório."
+            exit 1
+          fi
+
+          status=$(curl -sS -o resposta.txt -w "%{http_code}" \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/manter_ativo" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+
+          echo "Status: $status"
+          cat resposta.txt; echo
+
+          if [ "$status" != "200" ]; then
+            echo "O banco não respondeu como esperado. Veja se o projeto está pausado no painel do Supabase."
+            exit 1
+          fi

@@ -16,6 +16,7 @@ import {
 } from 'react'
 import { Link } from 'react-router'
 import Header from '../components/Header'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 import {
   calcularOverall,
@@ -277,6 +278,8 @@ function CategoriaRanking({
 }
 
 function HallDaFama() {
+  const rachaId = useRachaId()
+
   const [jogadores, setJogadores] =
     useState<JogadorHall[]>([])
 
@@ -294,6 +297,7 @@ function HallDaFama() {
       const { data, error } =
         await supabase.rpc(
           'obter_hall_da_fama',
+          { p_racha_id: rachaId },
         )
 
       if (error) {
@@ -319,7 +323,7 @@ function HallDaFama() {
       )
 
       setCarregando(false)
-    }, [])
+    }, [rachaId])
 
   useEffect(() => {
     carregar()

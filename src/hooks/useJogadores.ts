@@ -3,6 +3,7 @@ import {
   useEffect,
   useState,
 } from 'react'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 
 export type Jogador = {
@@ -18,6 +19,8 @@ export type Jogador = {
 }
 
 export function useJogadores() {
+  const rachaId = useRachaId()
+
   const [jogadores, setJogadores] =
     useState<Jogador[]>([])
 
@@ -37,6 +40,7 @@ export function useJogadores() {
         error,
       } = await supabase.rpc(
         'listar_jogadores_publicos',
+        { p_racha_id: rachaId },
       )
 
       if (error) {
@@ -59,7 +63,7 @@ export function useJogadores() {
 
       setCarregando(false)
     },
-    [],
+    [rachaId],
   )
 
   useEffect(() => {

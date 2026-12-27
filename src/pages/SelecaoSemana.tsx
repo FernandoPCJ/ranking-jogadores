@@ -16,6 +16,7 @@ import {
 } from 'react'
 import { Link } from 'react-router'
 import Header from '../components/Header'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 import {
   calcularOverall,
@@ -264,6 +265,8 @@ function CardSelecao({
 }
 
 function SelecaoSemana() {
+  const rachaId = useRachaId()
+
   const [referencia, setReferencia] =
     useState(() => new Date())
 
@@ -287,6 +290,7 @@ function SelecaoSemana() {
         await supabase.rpc(
           'obter_selecao_semana',
           {
+            p_racha_id: rachaId,
             p_data_referencia:
               dataLocalISO(
                 referencia,
@@ -315,7 +319,7 @@ function SelecaoSemana() {
 
       setCarregando(false)
     },
-    [referencia],
+    [referencia, rachaId],
   )
 
   useEffect(() => {

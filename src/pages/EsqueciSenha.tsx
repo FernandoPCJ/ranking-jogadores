@@ -78,7 +78,7 @@ function EsqueciSenha() {
       <main className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md items-center">
         <section className="w-full rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:p-8">
           <Link
-            to="/"
+            to="/entrar"
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-white"
           >
             <ArrowLeft size={17} />
@@ -117,7 +117,7 @@ function EsqueciSenha() {
               </button>
 
               <Link
-                to="/"
+                to="/entrar"
                 className="mt-3 flex w-full items-center justify-center rounded-xl bg-emerald-500 px-5 py-3 font-semibold text-white transition hover:bg-emerald-600"
               >
                 Voltar ao login

@@ -4,10 +4,18 @@ import {
   useLocation,
 } from 'react-router'
 import { useAuth } from '../contexts/AuthContext'
+import { useRacha } from '../contexts/RachaContext'
+import ParticiparRacha from './ParticiparRacha'
 
 function ProtectedRoute() {
-  const { sessao, carregando } = useAuth()
+  const { sessao, perfil, carregando } = useAuth()
+  const { racha } = useRacha()
   const location = useLocation()
+
+  // Sem racha escolhido, volta para a tela de escolha.
+  if (!racha) {
+    return <Navigate to="/" replace />
+  }
 
   if (carregando) {
     return (
@@ -32,11 +40,16 @@ function ProtectedRoute() {
 
     return (
       <Navigate
-        to="/"
+        to="/entrar"
         replace
         state={{ origem }}
       />
     )
+  }
+
+  // Logado, mas ainda sem perfil neste racha.
+  if (!perfil) {
+    return <ParticiparRacha racha={racha} />
   }
 
   return <Outlet />

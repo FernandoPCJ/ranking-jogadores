@@ -3,6 +3,7 @@ import {
   useEffect,
   useState,
 } from 'react'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 
 export const INTERVALO_SORTEIO_MINUTOS = 15
@@ -118,6 +119,8 @@ export function compartilharNoWhatsApp(
 }
 
 export function useSorteios() {
+  const rachaId = useRachaId()
+
   const [sorteios, setSorteios] =
     useState<SorteioRegistrado[]>([])
 
@@ -146,7 +149,7 @@ export function useSorteios() {
       const { data, error } =
         await supabase.rpc(
           'listar_sorteios',
-          { p_limite: 30 },
+          { p_racha_id: rachaId, p_limite: 30 },
         )
 
       if (error) {
@@ -185,7 +188,7 @@ export function useSorteios() {
 
       setCarregando(false)
     },
-    [],
+    [rachaId],
   )
 
   useEffect(() => {
@@ -230,7 +233,7 @@ export function useSorteios() {
       const { data, error } =
         await supabase.rpc(
           'registrar_sorteio',
-          { p_times: idsPorTime },
+          { p_racha_id: rachaId, p_times: idsPorTime },
         )
 
       if (error) {
@@ -259,7 +262,7 @@ export function useSorteios() {
         sorteio: data as RespostaRegistro,
       }
     },
-    [carregar],
+    [carregar, rachaId],
   )
 
   return {

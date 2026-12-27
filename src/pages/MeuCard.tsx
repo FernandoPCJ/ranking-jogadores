@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react'
 import Header from '../components/Header'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 import {
   ATRIBUTOS_CARD,
@@ -173,6 +174,8 @@ const TEMAS_CARD = {
 } as const
 
 function MeuCard() {
+  const rachaId = useRachaId()
+
   const [card, setCard] =
     useState<MeuCardDados | null>(null)
 
@@ -198,6 +201,7 @@ function MeuCard() {
 
     const { data, error } = await supabase.rpc(
       'obter_meu_card',
+      { p_racha_id: rachaId },
     )
 
     if (error) {
@@ -233,7 +237,7 @@ function MeuCard() {
     )
 
     setCarregando(false)
-  }, [])
+  }, [rachaId])
 
   useEffect(() => {
     carregarCard()
@@ -293,6 +297,7 @@ function MeuCard() {
     const { data, error } = await supabase.rpc(
       'atualizar_meu_card_basico',
       {
+        p_racha_id: rachaId,
         p_posicao: posicao,
         p_pe_dominante: peDominante,
       },
@@ -378,6 +383,7 @@ function MeuCard() {
     const { data, error } = await supabase.rpc(
       'gastar_ponto_card',
       {
+        p_racha_id: rachaId,
         p_atributo: atributo,
       },
     )

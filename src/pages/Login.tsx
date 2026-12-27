@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   KeyRound,
   UserPlus,
 } from 'lucide-react'
@@ -10,6 +11,7 @@ import {
   useNavigate,
 } from 'react-router'
 import { useAuth } from '../contexts/AuthContext'
+import { useRacha } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 
 type EstadoNavegacao = {
@@ -24,6 +26,8 @@ function Login() {
     sessao,
     carregando: verificandoSessao,
   } = useAuth()
+
+  const { racha } = useRacha()
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -77,39 +81,18 @@ function Login() {
       return
     }
 
-    const {
-      data: perfil,
-      error: erroPerfil,
-    } = await supabase
-      .from('perfis')
-      .select('nome, tipo')
-      .eq('id', data.user.id)
-      .single()
-
-    if (erroPerfil || !perfil) {
-      console.error(
-        'Erro ao consultar perfil:',
-        erroPerfil,
-      )
-
-      await supabase.auth.signOut()
-
-      setMensagem(
-        'Sua conta existe, mas o perfil de acesso não foi encontrado.',
-      )
-
-      setCarregando(false)
-      return
-    }
-
-    console.log('Usuário autenticado:', {
-      nome: perfil.nome,
-      tipo: perfil.tipo,
-    })
-
+    /*
+     * O perfil é por racha. Se a pessoa ainda não participa do
+     * racha escolhido, a próxima tela oferece "Participar".
+     */
     navigate(destinoDepoisDoLogin, {
       replace: true,
     })
+  }
+
+  // Sem racha escolhido, volta para a tela de escolha.
+  if (!racha) {
+    return <Navigate to="/" replace />
   }
 
   if (verificandoSessao) {
@@ -148,13 +131,21 @@ function Login() {
           </div>
 
           <h1 className="text-3xl font-bold text-white">
-            Ranking de Jogadores
+            {racha.nome}
           </h1>
 
           <p className="mt-2 text-sm text-slate-400">
             Entre para consultar ou administrar as
             estatísticas.
           </p>
+
+          <Link
+            to="/"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300"
+          >
+            <ArrowLeftRight size={14} />
+            Trocar de racha
+          </Link>
         </header>
 
         <form

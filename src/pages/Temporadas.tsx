@@ -18,6 +18,7 @@ import {
 } from 'react'
 import { Link } from 'react-router'
 import Header from '../components/Header'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 import {
   PESOS_PONTUACAO_GERAL,
@@ -189,6 +190,8 @@ function CardSelecaoTemporada({
 }
 
 function Temporadas() {
+  const rachaId = useRachaId()
+
   const anoAtual =
     new Date().getFullYear()
 
@@ -220,6 +223,7 @@ function Temporadas() {
       const { data, error } =
         await supabase.rpc(
           'obter_temporadas_disponiveis',
+          { p_racha_id: rachaId },
         )
 
       if (error) {
@@ -252,7 +256,7 @@ function Temporadas() {
       setTemporadasDisponiveis(
         lista,
       )
-    }, [anoAtual])
+    }, [anoAtual, rachaId])
 
   const carregarTemporada =
     useCallback(
@@ -264,6 +268,7 @@ function Temporadas() {
           await supabase.rpc(
             'obter_temporada',
             {
+              p_racha_id: rachaId,
               p_ano: ano,
             },
           )
@@ -290,7 +295,7 @@ function Temporadas() {
 
         setCarregando(false)
       },
-      [],
+      [rachaId],
     )
 
   useEffect(() => {

@@ -22,6 +22,7 @@ import {
 } from 'react-router'
 import ConquistasJogador from '../components/ConquistasJogador'
 import Header from '../components/Header'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 import {
   calcularOverall,
@@ -204,6 +205,7 @@ function textoRanking(
 
 function PerfilJogador() {
   const { id } = useParams()
+  const rachaId = useRachaId()
 
   const [perfil, setPerfil] =
     useState<PerfilPublico | null>(
@@ -271,7 +273,8 @@ function PerfilJogador() {
               vitorias
             `,
           )
-          .eq('ativo', true),
+          .eq('ativo', true)
+          .eq('racha_id', rachaId),
       ])
 
       if (erroPerfil) {
@@ -349,7 +352,7 @@ function PerfilJogador() {
       }
 
       setCarregando(false)
-    }, [id])
+    }, [id, rachaId])
 
   useEffect(() => {
     carregarPerfil()

@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   CalendarDays,
   CalendarRange,
   Crown,
@@ -20,6 +21,7 @@ import {
   useNavigate,
 } from 'react-router'
 import { useAuth } from '../contexts/AuthContext'
+import { useRacha } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 
 type LinkMenu = {
@@ -64,6 +66,16 @@ const linksPrincipais: LinkMenu[] = [
 function Header() {
   const navigate = useNavigate()
   const { perfil } = useAuth()
+  const { racha } = useRacha()
+
+  const nomeRacha =
+    racha?.nome ?? 'Painel de estatísticas'
+
+  const linkTrocarRacha: LinkMenu = {
+    caminho: '/',
+    nome: 'Trocar racha',
+    Icone: ArrowLeftRight,
+  }
 
   const [saindo, setSaindo] =
     useState(false)
@@ -154,7 +166,10 @@ function Header() {
     return (
       <NavLink
         to={caminho}
-        end={caminho === '/ranking'}
+        end={
+          caminho === '/ranking' ||
+          caminho === '/'
+        }
         onClick={
           mobile
             ? fecharMenuMobile
@@ -210,8 +225,8 @@ function Header() {
               Ranking de Jogadores
             </h1>
 
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Painel de estatísticas
+            <p className="mt-0.5 truncate text-[11px] font-semibold text-emerald-400">
+              {nomeRacha}
             </p>
           </div>
         </div>
@@ -263,7 +278,12 @@ function Header() {
           )}
         </nav>
 
-        <div className="shrink-0 border-t border-slate-800 p-2">
+        <div className="shrink-0 space-y-1 border-t border-slate-800 py-2">
+          <LinkLateral
+            link={linkTrocarRacha}
+          />
+
+          <div className="px-2">
           <button
             type="button"
             onClick={sair}
@@ -286,6 +306,7 @@ function Header() {
                 : 'Sair'}
             </span>
           </button>
+          </div>
         </div>
       </aside>
 
@@ -338,8 +359,8 @@ function Header() {
                   Ranking de Jogadores
                 </h1>
 
-                <p className="mt-0.5 text-[11px] text-slate-500">
-                  Painel de estatísticas
+                <p className="mt-0.5 truncate text-[11px] font-semibold text-emerald-400">
+                  {nomeRacha}
                 </p>
               </div>
 
@@ -411,7 +432,12 @@ function Header() {
               )}
             </nav>
 
-            <div className="border-t border-slate-800 p-3">
+            <div className="space-y-1 border-t border-slate-800 p-3">
+              <LinkLateral
+                link={linkTrocarRacha}
+                mobile
+              />
+
               <button
                 type="button"
                 onClick={sair}

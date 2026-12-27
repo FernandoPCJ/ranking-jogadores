@@ -21,6 +21,7 @@ import {
 import { useNavigate } from 'react-router'
 import Header from '../components/Header'
 import { useAuth } from '../contexts/AuthContext'
+import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
 
 type JogadorAdmin = {
@@ -45,6 +46,8 @@ const formularioVazio: FormularioJogador = {
 }
 
 function AdminJogadores() {
+  const rachaId = useRachaId()
+
   const { perfil } = useAuth()
   const navigate = useNavigate()
 
@@ -83,6 +86,7 @@ function AdminJogadores() {
           atualizado_em
         `,
       )
+      .eq('racha_id', rachaId)
       .order('ativo', { ascending: false })
       .order('nome', { ascending: true })
 
@@ -103,7 +107,7 @@ function AdminJogadores() {
 
     setJogadores((data as JogadorAdmin[]) ?? [])
     setCarregando(false)
-  }, [])
+  }, [rachaId])
 
   useEffect(() => {
     carregarJogadores()
@@ -227,6 +231,7 @@ function AdminJogadores() {
           nome,
           estrelas,
           ativo: true,
+          racha_id: rachaId,
         })
 
       if (error) {

@@ -27,7 +27,7 @@ function AdminRoute() {
   }
 
   if (!sessao) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/entrar" replace />
   }
 
   if (!perfil || perfil.tipo !== 'admin') {

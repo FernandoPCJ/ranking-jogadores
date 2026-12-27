@@ -9,6 +9,7 @@ import AdminJogadores from './pages/AdminJogadores'
 import AdminRegistrarRacha from './pages/AdminRegistrarRacha'
 import CriarConta from './pages/CriarConta'
 import DashboardPage from './pages/DashboardPage'
+import EscolherRacha from './pages/EscolherRacha'
 import EsqueciSenha from './pages/EsqueciSenha'
 import HallDaFama from './pages/HallDaFama'
 import Login from './pages/Login'
@@ -26,6 +27,11 @@ function App() {
     <Routes>
       <Route
         path="/"
+        element={<EscolherRacha />}
+      />
+
+      <Route
+        path="/entrar"
         element={<Login />}
       />
 
