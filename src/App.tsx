@@ -16,6 +16,7 @@ import Login from './pages/Login'
 import MeuCard from './pages/MeuCard'
 import MeuPerfil from './pages/MeuPerfil'
 import PerfilJogador from './pages/PerfilJogador'
+import Premios from './pages/Premios'
 import Ranking from './pages/Ranking'
 import RedefinirSenha from './pages/RedefinirSenha'
 import Rankings from './pages/Rankings'
@@ -111,6 +112,11 @@ function App() {
         <Route
           path="/temporadas"
           element={<Temporadas />}
+        />
+
+        <Route
+          path="/premios"
+          element={<Premios />}
         />
 
         <Route

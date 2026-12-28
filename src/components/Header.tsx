@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Award,
   CalendarDays,
   CalendarRange,
   Crown,
@@ -60,6 +61,11 @@ const linksPrincipais: LinkMenu[] = [
     caminho: '/temporadas',
     nome: 'Temporadas',
     Icone: CalendarRange,
+  },
+  {
+    caminho: '/premios',
+    nome: 'Prêmios',
+    Icone: Award,
   },
 ]
 

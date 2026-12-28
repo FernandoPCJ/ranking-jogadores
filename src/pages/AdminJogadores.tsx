@@ -23,6 +23,9 @@ import Header from '../components/Header'
 import { useAuth } from '../contexts/AuthContext'
 import { useRachaId } from '../contexts/RachaContext'
 import { supabase } from '../lib/supabase'
+import { NOMES_POSICAO } from '../utils/premios'
+
+const POSICOES = Object.keys(NOMES_POSICAO)
 
 type JogadorAdmin = {
   id: number
@@ -33,16 +36,20 @@ type JogadorAdmin = {
   estrelas: number
   ativo: boolean
   atualizado_em: string
+  posicao: string | null
 }
 
 type FormularioJogador = {
   nome: string
   estrelas: string
+  /** '' = não definida */
+  posicao: string
 }
 
 const formularioVazio: FormularioJogador = {
   nome: '',
   estrelas: '0',
+  posicao: '',
 }
 
 function AdminJogadores() {
@@ -72,7 +79,8 @@ function AdminJogadores() {
     setCarregando(true)
     setErro('')
 
-    const { data, error } = await supabase
+    const [resposta, respostaPosicoes] = await Promise.all([
+      supabase
       .from('jogadores')
       .select(
         `
@@ -88,7 +96,30 @@ function AdminJogadores() {
       )
       .eq('racha_id', rachaId)
       .order('ativo', { ascending: false })
-      .order('nome', { ascending: true })
+      .order('nome', { ascending: true }),
+
+      supabase.rpc('listar_posicoes_racha', {
+        p_racha_id: rachaId,
+      }),
+    ])
+
+    const { data, error } = resposta
+
+    if (respostaPosicoes.error) {
+      console.error(
+        'Erro ao carregar posições:',
+        respostaPosicoes.error,
+      )
+    }
+
+    const posicoes = new Map<number, string | null>(
+      (
+        (respostaPosicoes.data ?? []) as {
+          jogador_id: number
+          posicao: string | null
+        }[]
+      ).map((item) => [Number(item.jogador_id), item.posicao]),
+    )
 
     if (error) {
       console.error(
@@ -105,7 +136,14 @@ function AdminJogadores() {
       return
     }
 
-    setJogadores((data as JogadorAdmin[]) ?? [])
+    setJogadores(
+      ((data ?? []) as Omit<JogadorAdmin, 'posicao'>[]).map(
+        (jogador) => ({
+          ...jogador,
+          posicao: posicoes.get(jogador.id) ?? null,
+        }),
+      ),
+    )
     setCarregando(false)
   }, [rachaId])
 
@@ -137,6 +175,7 @@ function AdminJogadores() {
     setFormulario({
       nome: jogador.nome,
       estrelas: String(jogador.estrelas),
+      posicao: jogador.posicao ?? '',
     })
 
     setErro('')
@@ -223,9 +262,17 @@ function AdminJogadores() {
         return
       }
 
+      if (
+        (jogadorEmEdicao.posicao ?? '') !==
+          formulario.posicao &&
+        !(await salvarPosicao(jogadorEmEdicao.id))
+      ) {
+        return
+      }
+
       setMensagem(`${nome} foi atualizado com sucesso.`)
     } else {
-      const { error } = await supabase
+      const { data: novo, error } = await supabase
         .from('jogadores')
         .insert({
           nome,
@@ -233,6 +280,17 @@ function AdminJogadores() {
           ativo: true,
           racha_id: rachaId,
         })
+        .select('id')
+        .single()
+
+      if (
+        !error &&
+        novo &&
+        formulario.posicao &&
+        !(await salvarPosicao(Number(novo.id)))
+      ) {
+        return
+      }
 
       if (error) {
         console.error('Erro ao cadastrar jogador:', error)
@@ -254,6 +312,32 @@ function AdminJogadores() {
     setFormulario(formularioVazio)
 
     await carregarJogadores()
+  }
+
+  /** Grava a posição do card. Em caso de erro, mostra a mensagem e devolve false. */
+  async function salvarPosicao(jogadorId: number) {
+    const { error } = await supabase.rpc(
+      'definir_posicao_jogador',
+      {
+        p_jogador_id: jogadorId,
+        p_posicao: formulario.posicao || null,
+      },
+    )
+
+    if (error) {
+      console.error('Erro ao salvar posição:', error)
+
+      setErro(
+        error.message ||
+          'Os dados foram salvos, mas não foi possível alterar a posição.',
+      )
+
+      setSalvando(false)
+      await carregarJogadores()
+      return false
+    }
+
+    return true
   }
 
   async function alterarStatus(jogador: JogadorAdmin) {
@@ -497,6 +581,7 @@ function AdminJogadores() {
                 <thead className="bg-slate-950/50 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-6 py-4">Jogador</th>
+                    <th className="px-4 py-4">Posição</th>
                     <th className="px-4 py-4 text-center">
                       <span className="inline-flex items-center gap-1">
                         Gols <Lock size={11} />
@@ -553,6 +638,21 @@ function AdminJogadores() {
                             </p>
                           </div>
                         </div>
+                      </td>
+
+                      <td className="px-4 py-4 text-sm">
+                        {jogador.posicao ? (
+                          <span
+                            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-bold text-slate-300"
+                            title={NOMES_POSICAO[jogador.posicao]}
+                          >
+                            {jogador.posicao}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-500">
+                            Não definida
+                          </span>
+                        )}
                       </td>
 
                       <td className="px-4 py-4 text-center font-semibold text-emerald-400">
@@ -770,6 +870,40 @@ function AdminJogadores() {
                   disabled={salvando}
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
                 />
+              </div>
+
+              <div className="mt-5">
+                <label
+                  htmlFor="campo-posicao"
+                  className="mb-2 block text-sm font-medium text-slate-200"
+                >
+                  Posição no card
+                </label>
+
+                <select
+                  id="campo-posicao"
+                  value={formulario.posicao}
+                  onChange={(event) =>
+                    atualizarCampo(
+                      'posicao',
+                      event.target.value,
+                    )
+                  }
+                  disabled={salvando}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
+                >
+                  <option value="">Não definida</option>
+
+                  {POSICOES.map((sigla) => (
+                    <option key={sigla} value={sigla}>
+                      {sigla} · {NOMES_POSICAO[sigla]}
+                    </option>
+                  ))}
+                </select>
+
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  Usada nos prêmios por posição (menos vazado, melhor zagueiro etc.).
+                </p>
               </div>
 
               {erro && modalAberto && (

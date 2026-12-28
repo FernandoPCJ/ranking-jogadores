@@ -2,8 +2,10 @@ import {
   CalendarDays,
   Goal,
   Handshake,
+  ListOrdered,
   Save,
   Search,
+  ShieldAlert,
   Trash2,
   Trophy,
 } from 'lucide-react'
@@ -48,9 +50,19 @@ type Jogador = {
 }
 
 type EstatisticaForm = {
+  jogos: string
   gols: string
   assistencias: string
   vitorias: string
+  gols_sofridos: string
+}
+
+const ESTATISTICA_VAZIA: EstatisticaForm = {
+  jogos: '0',
+  gols: '0',
+  assistencias: '0',
+  vitorias: '0',
+  gols_sofridos: '0',
 }
 
 type RachaRecente = {
@@ -188,11 +200,7 @@ function AdminRegistrarRacha() {
             lista.map(
               (jogador) => [
                 jogador.id,
-                {
-                  gols: '0',
-                  assistencias: '0',
-                  vitorias: '0',
-                },
+                { ...ESTATISTICA_VAZIA },
               ],
             ),
           ),
@@ -264,11 +272,7 @@ function AdminRegistrarRacha() {
         ...atual,
 
         [jogadorId]: {
-          ...(atual[jogadorId] ?? {
-            gols: '0',
-            assistencias: '0',
-            vitorias: '0',
-          }),
+          ...(atual[jogadorId] ?? { ...ESTATISTICA_VAZIA }),
 
           [campo]:
             valorLimpo === ''
@@ -292,11 +296,7 @@ function AdminRegistrarRacha() {
         jogadores.map(
           (jogador) => [
             jogador.id,
-            {
-              gols: '0',
-              assistencias: '0',
-              vitorias: '0',
-            },
+            { ...ESTATISTICA_VAZIA },
           ],
         ),
       ),
@@ -310,15 +310,24 @@ function AdminRegistrarRacha() {
           const valores =
             estatisticas[
               jogador.id
-            ] ?? {
-              gols: '0',
-              assistencias: '0',
-              vitorias: '0',
-            }
+            ] ?? { ...ESTATISTICA_VAZIA }
 
           return {
             jogador_id:
               jogador.id,
+
+            nome:
+              jogador.apelido ||
+              jogador.nome,
+
+            jogos: Number(
+              valores.jogos || 0,
+            ),
+
+            gols_sofridos: Number(
+              valores.gols_sofridos ||
+                0,
+            ),
 
             gols:
               Number(
@@ -341,10 +350,12 @@ function AdminRegistrarRacha() {
         })
         .filter(
           (item) =>
+            item.jogos > 0 ||
             item.gols > 0 ||
             item.assistencias >
               0 ||
-            item.vitorias > 0,
+            item.vitorias > 0 ||
+            item.gols_sofridos > 0,
         )
 
     if (payload.length === 0) {
@@ -352,6 +363,36 @@ function AdminRegistrarRacha() {
         'Informe pelo menos uma estatística antes de registrar o racha.',
       )
       return
+    }
+
+    const vitoriasDemais = payload.find(
+      (item) =>
+        item.jogos > 0 &&
+        item.vitorias > item.jogos,
+    )
+
+    if (vitoriasDemais) {
+      setErro(
+        `${vitoriasDemais.nome} está com mais vitórias do que jogos.`,
+      )
+      return
+    }
+
+    const semJogos = payload.filter(
+      (item) => item.jogos === 0,
+    )
+
+    if (semJogos.length > 0) {
+      const continuar = window.confirm(
+        `${semJogos.length} jogador(es) estão sem "Jogos" preenchido (${semJogos
+          .slice(0, 5)
+          .map((item) => item.nome)
+          .join(', ')}${semJogos.length > 5 ? '...' : ''}).\n\nSem jogos, esse lançamento não conta para os prêmios de defesa (menos vazado, melhor zagueiro etc.). Continuar mesmo assim?`,
+      )
+
+      if (!continuar) {
+        return
+      }
     }
 
     const confirmou =
@@ -375,7 +416,10 @@ function AdminRegistrarRacha() {
           p_data: dataRacha,
           p_tipo: tipo,
           p_estatisticas:
-            payload,
+            payload.map(
+              ({ nome: _nome, ...item }) =>
+                item,
+            ),
         },
       )
 
@@ -595,7 +639,8 @@ function AdminRegistrarRacha() {
             </h3>
 
             <p className="mt-1 text-sm text-slate-500">
-              Deixe em zero quem não pontuou no lançamento.
+              Preencha <strong className="text-slate-300">Jogos</strong> e{' '}
+              <strong className="text-slate-300">Gols sofridos</strong> (gols que o time do jogador levou) de todo mundo que jogou: eles contam para os prêmios de defesa. Deixe em zero quem não jogou.
             </p>
           </div>
 
@@ -610,21 +655,16 @@ function AdminRegistrarRacha() {
                   const valores =
                     estatisticas[
                       jogador.id
-                    ] ?? {
-                      gols: '0',
-                      assistencias:
-                        '0',
-                      vitorias: '0',
-                    }
+                    ] ?? { ...ESTATISTICA_VAZIA }
 
                   return (
                     <div
                       key={
                         jogador.id
                       }
-                      className="grid gap-4 p-4 sm:grid-cols-[minmax(180px,1fr)_repeat(3,110px)] sm:items-center sm:p-5"
+                      className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 sm:p-5 lg:grid-cols-[minmax(180px,1fr)_repeat(5,96px)] lg:items-center"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      <div className="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-3 lg:col-span-1">
                         {jogador.foto_url ? (
                           <img
                             src={
@@ -661,6 +701,32 @@ function AdminRegistrarRacha() {
                           )}
                         </div>
                       </div>
+
+                      <label className="block">
+                        <span className="mb-1 flex items-center gap-1 text-xs text-sky-400">
+                          <ListOrdered size={13} />
+                          Jogos
+                        </span>
+
+                        <input
+                          inputMode="numeric"
+                          value={
+                            valores.jogos
+                          }
+                          onChange={(
+                            event,
+                          ) =>
+                            atualizarCampo(
+                              jogador.id,
+                              'jogos',
+                              event
+                                .target
+                                .value,
+                            )
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-center font-bold outline-none focus:border-sky-500"
+                        />
+                      </label>
 
                       <label className="block">
                         <span className="mb-1 flex items-center gap-1 text-xs text-emerald-400">
@@ -737,6 +803,32 @@ function AdminRegistrarRacha() {
                             )
                           }
                           className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-center font-bold outline-none focus:border-amber-500"
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="mb-1 flex items-center gap-1 text-xs text-rose-400">
+                          <ShieldAlert size={13} />
+                          Sofridos
+                        </span>
+
+                        <input
+                          inputMode="numeric"
+                          value={
+                            valores.gols_sofridos
+                          }
+                          onChange={(
+                            event,
+                          ) =>
+                            atualizarCampo(
+                              jogador.id,
+                              'gols_sofridos',
+                              event
+                                .target
+                                .value,
+                            )
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-center font-bold outline-none focus:border-rose-500"
                         />
                       </label>
                     </div>
